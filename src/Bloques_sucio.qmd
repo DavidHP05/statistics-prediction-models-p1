@@ -803,6 +803,7 @@ mean(datos_limpios$nota)
 
 
 ```
+
 Vemos por los resultados en consola, que la media de Mujer es 5.327, la media de hombre es 5.275, y la de Otro es 5.610, que son los interceptos beta_0. La media del conjunto total es 5.316. Las mujeres se encuentran más cerca de este valor, por tanto las usaremos como referencia en el siguiente apartado
 
 #### Apartado 2
@@ -811,9 +812,11 @@ Vemos por los resultados en consola, que la media de Mujer es 5.327, la media de
 modelo_nota_sexoMujer_estudio_clases <- lm(nota ~ sexoHombre + sexoOtro + horas_estudio + clases_asistidas, data = datos_dummy)
 summary(modelo_nota_sexoMujer_estudio_clases)
 ```
+
 La variable clases_asistidas apenas cambia el resultado, el p valor es 0.07 y el coeficiente es bastante pequeño. Los coeficientes del estimate de Hombre y Otro disminuyen en comparación con el modelo anterior. En general (viendo partes anteriores de nuestro estudio), vemos que gran parte del efecto es causado por la variable horas_estudio, que absorbe parte del efecto. En contraste, clases_asistidas tiene un impacto menor. La diferencia entre hombres, mujeres y otro siguen siendo muy poco significativos cuando introducimos esta variable en el modelo.
 
 #### Apartado 3
+
 ```{r}
 campus <- as.data.frame(
   model.matrix(~ campus - 1, data = datos_limpios)
@@ -828,9 +831,11 @@ head(datos_dummy_campus)
 modelo_dummy_campus <- lm(nota ~ campusAranjuez, data = datos_dummy_campus)
 summary(modelo_dummy_campus)
 ```
+
 El p valor es altísimo. Básicamente, no hay ningún tipo de evidencia para verificar si hay una diferencia significativa entre las notas de los alumnos de ambos campus.
 
 #### Apartado 4
+
 ```{r}
 modelo_bloque5_beca <- lm(nota ~ horas_estudio + IQ + uso_redes + faltas + beca, data = datos_limpios) 
 summary(modelo_bloque5_beca)
@@ -841,11 +846,13 @@ ggplot(datos_limpios, aes(x = beca, y = nota)) +
 
 
 ```
+
 Hemos metido la variable beca en nuestro mejor modelo hasta el momento, y aparentemente, con un p valor de 0.237, y un Estimate de 0.117, deducimos que realmente esta variable no causa una mejora significativa. Además, el adjusted R squared es prácticamente igual que cuando la variable no había sido añadida.
 
 ### Bloque 9
 
 #### Apartado 1
+
 train test 70 30
 
 ```{r}
@@ -860,7 +867,6 @@ datos_test  <- datos_limpios[-indices_train, ]
 cat("Filas entrenamiento (70%):", nrow(datos_train), "\n")
 cat("Filas prueba (30%):", nrow(datos_test), "\n")
 ```
-
 
 #### Apartado 2
 
@@ -909,11 +915,10 @@ print(comparacion_modelos)
 ```
 
 ### Bloque 10
+
 # Apartado 1
 
 Elegimos la variable notas como variable respuesta. Como ya hemos visto previamente, la variable horas_estudio tiene una correlación lineal alta con notas, y por lo tanto la escogemos para el ajuste lineal. introducimos también IQ, uso_redes, ansiedad. Es igual que el modelo del bloque 5, pero quitando ingresos familiares, ya que no aportaba mucho al modelo. También incluimos horas_sueno. También quitamos ansiedad, por el mismo motivo. Curso no parece aportar nada.
-
-
 
 ```{r}
 modeloInicial <- lm(nota ~ horas_estudio + IQ + uso_redes + horas_sueno, data = datos_limpios);
@@ -944,14 +949,13 @@ ggplot(datos_limpios, aes(x = ingresos_familiares, y = nota)) +
 ```
 
 Apartado 2
+
 ```{r}
 modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ + uso_redes + horas_sueno+trabajo_parcial+faltas , data = datos_limpios);
 summary(modeloBloque10)
 ```
 
-
 ```{r}
 modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ +  I(ifelse(uso_redes > 3, 1, 0)) + horas_sueno+faltas+horas_sueno*IQ , data = datos_limpios);
 summary(modeloBloque10)
 ```
-
