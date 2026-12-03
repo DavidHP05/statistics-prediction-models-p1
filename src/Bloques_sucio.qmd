@@ -803,6 +803,7 @@ mean(datos_limpios$nota)
 
 
 ```
+
 Vemos por los resultados en consola, que la media de Mujer es 5.327, la media de hombre es 5.275, y la de Otro es 5.610, que son los interceptos beta_0. La media del conjunto total es 5.316. Las mujeres se encuentran más cerca de este valor, por tanto las usaremos como referencia en el siguiente apartado
 
 #### Apartado 2
@@ -811,9 +812,11 @@ Vemos por los resultados en consola, que la media de Mujer es 5.327, la media de
 modelo_nota_sexoMujer_estudio_clases <- lm(nota ~ sexoHombre + sexoOtro + horas_estudio + clases_asistidas, data = datos_dummy)
 summary(modelo_nota_sexoMujer_estudio_clases)
 ```
+
 La variable clases_asistidas apenas cambia el resultado, el p valor es 0.07 y el coeficiente es bastante pequeño. Los coeficientes del estimate de Hombre y Otro disminuyen en comparación con el modelo anterior. En general (viendo partes anteriores de nuestro estudio), vemos que gran parte del efecto es causado por la variable horas_estudio, que absorbe parte del efecto. En contraste, clases_asistidas tiene un impacto menor. La diferencia entre hombres, mujeres y otro siguen siendo muy poco significativos cuando introducimos esta variable en el modelo.
 
 #### Apartado 3
+
 ```{r}
 campus <- as.data.frame(
   model.matrix(~ campus - 1, data = datos_limpios)
@@ -828,9 +831,11 @@ head(datos_dummy_campus)
 modelo_dummy_campus <- lm(nota ~ campusAranjuez, data = datos_dummy_campus)
 summary(modelo_dummy_campus)
 ```
+
 El p valor es altísimo. Básicamente, no hay ningún tipo de evidencia para verificar si hay una diferencia significativa entre las notas de los alumnos de ambos campus.
 
 #### Apartado 4
+
 ```{r}
 modelo_bloque5_beca <- lm(nota ~ horas_estudio + IQ + uso_redes + faltas + beca, data = datos_limpios) 
 summary(modelo_bloque5_beca)
@@ -841,11 +846,13 @@ ggplot(datos_limpios, aes(x = beca, y = nota)) +
 
 
 ```
+
 Hemos metido la variable beca en nuestro mejor modelo hasta el momento, y aparentemente, con un p valor de 0.237, y un Estimate de 0.117, deducimos que realmente esta variable no causa una mejora significativa. Además, el adjusted R squared es prácticamente igual que cuando la variable no había sido añadida.
 
 ### Bloque 9
 
 #### Apartado 1
+
 train test 70 30
 
 ```{r}
@@ -860,7 +867,6 @@ datos_test  <- datos_limpios[-indices_train, ]
 cat("Filas entrenamiento (70%):", nrow(datos_train), "\n")
 cat("Filas prueba (30%):", nrow(datos_test), "\n")
 ```
-
 
 #### Apartado 2
 
@@ -909,17 +915,12 @@ print(comparacion_modelos)
 ```
 
 ### Bloque 10
+
 # Apartado 1
 
 Elegimos la variable notas como variable respuesta. Como ya hemos visto previamente, la variable horas_estudio tiene una correlación lineal alta con notas, y por lo tanto la escogemos para el ajuste lineal. introducimos también IQ, uso_redes, ansiedad. Es igual que el modelo del bloque 5, pero quitando ingresos familiares, ya que no aportaba mucho al modelo. También incluimos horas_sueno. También quitamos ansiedad, por el mismo motivo. Curso no parece aportar nada.
 
-
-
 ```{r}
-modeloInicial <- lm(nota ~ horas_estudio + IQ + uso_redes + horas_sueno, data = datos_limpios);
-
-summary(modeloInicial)
-
 ggplot(datos_limpios, aes(x = horas_estudio, y = nota)) +
   geom_point()
 
@@ -941,17 +942,75 @@ ggplot(datos_limpios, aes(x = ansiedad, y = nota)) +
 ggplot(datos_limpios, aes(x = ingresos_familiares, y = nota)) +
   geom_point()
 
+set.seed(101)
+
+n_total <- nrow(datos_limpios)
+indices_train_bloque10 <- sample(1:n_total, size = round(0.70 * n_total))
+
+datos_train_B10 <- datos_limpios[indices_train, ]
+datos_test_B10  <- datos_limpios[-indices_train, ]
+
+modeloRegresion_Bloque10 <- lm(nota ~ horas_estudio + IQ + uso_redes + horas_sueno, data = datos_test_B10);
+
+summary(modeloRegresion_Bloque10)
+
+# Generar predicciones sobre el conjunto de prueba (30%)
+pred   <- predict(modeloRegresion_Bloque10, newdata = datos_test)
+
+# Valores reales de nota en prueba
+real_test <- datos_test_B10$nota
+
+res_test <- real_test - pred
+# RMSE
+rmse_test <- sqrt(mean(res_test^2))
+# MAE
+mae_test <- mean(abs(res_test))
+# R^2
+ss_res <- sum(res_test^2)
+ss_tot <- sum((real_test - mean(real_test))^2)
+r2_test <- 1-(ss_res/ss_tot)
+
+
+resumen <- c(RMSE = rmse_test, MAE = mae_test, R2_test = r2_test)
+print(resumen)
+
+train_limpio <- datos_train_B10[complete.cases(datos_train_B10[, vars_modelo]), ]
+pred_train <- predict(modelo_lm, newdata = train_limpio)
+res_train <- train_limpio$y - pred_train
+
+rmse_train <- sqrt(mean(res_train^2))
+mae_train <- mean(abs(res_train))
+
+data.frame(
+  Conjunto = c("Train", "Test"),
+  RMSE = c(rmse_train, rmse_test),
+  MAE = c(mae_train, mae_test)
+)
+
+par(mfrow = c(1, 2))
+
+# 1. Real vs. Predicho
+plot(pred_test, y_real,
+     xlab = "Predicciones (test)", ylab = "Valores reales (test)",
+     main = "Real vs. Predicho")
+abline(0, 1, col = "red", lwd = 2)
+
+# 2. Residuos vs. Predicho
+plot(pred_test, res_test,
+     xlab = "Predicciones (test)", ylab = "Residuos (Real - Predicho)",
+     main = "Residuos en test")
+abline(h = 0, col = "red", lwd = 2)
+
 ```
 
 Apartado 2
+
 ```{r}
 modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ + uso_redes + horas_sueno+trabajo_parcial+faltas , data = datos_limpios);
 summary(modeloBloque10)
 ```
 
-
 ```{r}
 modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ +  I(ifelse(uso_redes > 3, 1, 0)) + horas_sueno+faltas+horas_sueno*IQ , data = datos_limpios);
 summary(modeloBloque10)
 ```
-
