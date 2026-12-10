@@ -989,7 +989,7 @@ plot(
 )
 abline(h = 0, col = "red", lwd = 2)
 ```
-En Residuals vs Fitted, vemos que sí hay linealidad, ya que la curva suavizada se mantiene prácticamente horizontal de altura 0. En 
+En Residuals vs Fitted, vemos que sí hay linealidad, ya que la curva suavizada se mantiene prácticamente horizontal de altura 0. Podemos ver que los residuos siguen una distribución normal en el gráfico de cuantiles teóricos, aunque con pequeñas desviaciones en las colas.
 
 El modelo explica cerca del 45.3%–46.0% de la variabilidad de nota (R^2 ajustado = 0.4529, R^2 en Test = 0.4525) con un error típico cercano a 0.98 puntos en la escala de nota (RMSE \aprox 0.98, MAE \aprox 0.76–0.80). Todas las variables incluidas son estadísticamente significativas (p < 0.05) y generalizan bien sin sobreajuste entre entrenamiento y prueba.
 
