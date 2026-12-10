@@ -1134,6 +1134,8 @@ ggplot(datos_limpios, aes(x = ingresos_familiares, y = nota)) +
 
 ```
 
+
+
 #### Apartado 2.	Mejora el modelo incluyendo no linealidades, interacciones y manejo de heterocedasticidad. Evalúa y presenta conclusiones en un informe breve.
 
 ```{r}
