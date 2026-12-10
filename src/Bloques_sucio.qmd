@@ -914,9 +914,9 @@ comparacion_modelos <- data.frame(
 print(comparacion_modelos)
 ```
 
-### Bloque 10
+# Bloque 10
 
-# Apartado 1
+#### Apartado 1
 
 Elegimos la variable notas como variable respuesta. Como ya hemos visto previamente, la variable horas_estudio tiene una correlación lineal alta con notas, y por lo tanto la escogemos para el ajuste lineal. introducimos también IQ, uso_redes, ansiedad. Es igual que el modelo del bloque 5, pero quitando ingresos familiares, ya que no aportaba mucho al modelo. También incluimos horas_sueno. También quitamos ansiedad, por el mismo motivo. Curso no parece aportar nada.
 

@@ -1106,45 +1106,198 @@ print(comparacion_modelos)
 
 Elegimos la variable notas como variable respuesta. Como ya hemos visto previamente, la variable horas_estudio tiene una correlación lineal alta con notas, y por lo tanto la escogemos para el ajuste lineal. introducimos también IQ, uso_redes, ansiedad. Es igual que el modelo del bloque 5, pero quitando ingresos familiares, ya que no aportaba mucho al modelo. También incluimos horas_sueno. También quitamos ansiedad, por el mismo motivo. Curso no parece aportar nada.
 
+
 ```{r}
-modeloInicial <- lm(nota ~ horas_estudio + IQ + uso_redes + horas_sueno, data = datos_limpios);
+# Train (70%) / Test (30%) consistente
+set.seed(101)
+n_total <- nrow(datos_limpios)
+indices_train <- sample(seq_len(n_total), size = round(0.70 * n_total))
 
-summary(modeloInicial)
+datos_train_B10 <- datos_limpios[indices_train, ]
+datos_test_B10  <- datos_limpios[-indices_train, ]
 
-ggplot(datos_limpios, aes(x = horas_estudio, y = nota)) +
-  geom_point()
+# Ajuste del modelo solo en Train (eliminando NAs de las variables usadas)
+vars_modelo <- c("nota", "horas_estudio", "IQ", "uso_redes", "horas_sueno")
 
-ggplot(datos_limpios, aes(x = IQ, y = nota)) +
-  geom_point()
 
-ggplot(datos_limpios, aes(x = uso_redes, y = nota)) +
-  geom_point()
+modelo_inicial_B10 <- lm(
+  nota ~ horas_estudio + IQ + uso_redes + horas_sueno,
+  data = datos_train_B10
+)
 
-ggplot(datos_limpios, aes(x = horas_sueno, y = nota)) +
-  geom_point()
+summary(modelo_inicial_B10)
 
-ggplot(datos_limpios, aes(x = clases_asistidas, y = nota)) +
-  geom_point()
+# Diagnóstico
+op <- par(mfrow = c(2, 2))
+on.exit(par(op), add = TRUE)
+plot(modelo_inicial_B10)
 
-ggplot(datos_limpios, aes(x = ansiedad, y = nota)) +
-  geom_point()
+# Predicciones y métricas en Train y Test
+pred_train <- predict(modelo_inicial_B10, newdata = datos_train_B10)
+real_train <- datos_train_B10$nota
+res_train  <- real_train - pred_train
 
-ggplot(datos_limpios, aes(x = ingresos_familiares, y = nota)) +
-  geom_point()
+pred_test <- predict(modelo_inicial_B10, newdata = datos_test_B10)
+real_test <- datos_test_B10$nota
+res_test  <- real_test - pred_test
 
+rmse_train <- sqrt(mean(res_train^2))
+mae_train  <- mean(abs(res_train))
+
+rmse_test <- sqrt(mean(res_test^2))
+mae_test  <- mean(abs(res_test))
+r2_test   <- 1 - (sum(res_test^2) / sum((real_test - mean(real_test))^2))
+
+metricas <- data.frame(
+  Conjunto = c("Train", "Test"),
+  RMSE = c(rmse_train, rmse_test),
+  MAE  = c(mae_train, mae_test),
+  R2   = c(summary(modelo_inicial_B10)$r.squared, r2_test)
+)
+print(metricas)
+
+# Diagnóstico gráfico en Test
+op <- par(mfrow = c(1, 2))
+on.exit(par(op), add = TRUE)
+
+plot(
+  pred_test, real_test,
+  xlab = "Predicciones (test)",
+  ylab = "Valores reales (test)",
+  main = "Real vs. Predicho (Test)"
+)
+abline(0, 1, col = "red", lwd = 2)
+
+plot(
+  pred_test, res_test,
+  xlab = "Predicciones (test)",
+  ylab = "Residuos (Real - Predicho)",
+  main = "Residuos vs. Predicho (Test)"
+)
+abline(h = 0, col = "red", lwd = 2)
 ```
+En Residuals vs Fitted, vemos que sí hay linealidad, ya que la curva suavizada se mantiene prácticamente horizontal de altura 0. Podemos ver que los residuos siguen una distribución normal en el gráfico de cuantiles teóricos, aunque con pequeñas desviaciones en las colas.
 
+El modelo explica cerca del 45.3%–46.0% de la variabilidad de nota (R^2 ajustado = 0.4529, R^2 en Test = 0.4525) con un error típico cercano a 0.98 puntos en la escala de nota (RMSE \aprox 0.98, MAE \aprox 0.76–0.80). Todas las variables incluidas son estadísticamente significativas (p < 0.05) y generalizan bien sin sobreajuste entre entrenamiento y prueba.
+
+Tanto RMSE como la media en valor absoluto (MAE) muestran diferencias muy pequeñas en el test y en el entrenamiento, lo que nos ayuda a validar que el modelo no está haciendo un sobreajuste a solo unos pocos datos.
+
+En el gráfico de residuos en test vemos que no hay ningún sesgo sistemático.
 
 
 #### Apartado 2.	Mejora el modelo incluyendo no linealidades, interacciones y manejo de heterocedasticidad. Evalúa y presenta conclusiones en un informe breve.
 
-```{r}
-modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ + uso_redes + horas_sueno+trabajo_parcial+faltas , data = datos_limpios);
-summary(modeloBloque10)
-```
+
 
 ```{r}
-modeloBloque10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ +  I(ifelse(uso_redes > 3, 1, 0)) + horas_sueno+faltas+horas_sueno*IQ , data = datos_limpios);
-summary(modeloBloque10)
+modelo_final_B10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ +  I(ifelse(uso_redes > 3, 1, 0)) + horas_sueno+faltas , data = datos_train_B10);
+summary(modelo_final_B10)
+
+# Diagnóstico
+op <- par(mfrow = c(2, 2))
+on.exit(par(op), add = TRUE)
+plot(modelo_inicial_B10)
+
+# Predicciones y métricas en Train y Test
+pred_train <- predict(modelo_final_B10 , newdata = datos_train_B10)
+real_train <- datos_train_B10$nota
+res_train  <- real_train - pred_train
+
+pred_test <- predict(modelo_final_B10 , newdata = datos_test_B10)
+real_test <- datos_test_B10$nota
+res_test  <- real_test - pred_test
+
+rmse_train <- sqrt(mean(res_train^2))
+mae_train  <- mean(abs(res_train))
+
+rmse_test <- sqrt(mean(res_test^2))
+mae_test  <- mean(abs(res_test))
+r2_test   <- 1 - (sum(res_test^2) / sum((real_test - mean(real_test))^2))
+
+metricas <- data.frame(
+  Conjunto = c("Train", "Test"),
+  RMSE = c(rmse_train, rmse_test),
+  MAE  = c(mae_train, mae_test),
+  R2   = c(summary(modelo_final_B10 )$r.squared, r2_test)
+)
+print(metricas)
+
+# Diagnóstico gráfico en Test
+op <- par(mfrow = c(1, 2))
+on.exit(par(op), add = TRUE)
+
+plot(
+  pred_test, real_test,
+  xlab = "Predicciones (test)",
+  ylab = "Valores reales (test)",
+  main = "Real vs. Predicho (Test)"
+)
+abline(0, 1, col = "red", lwd = 2)
+
+plot(
+  pred_test, res_test,
+  xlab = "Predicciones (test)",
+  ylab = "Residuos (Real - Predicho)",
+  main = "Residuos vs. Predicho (Test)"
+)
+abline(h = 0, col = "red", lwd = 2)
+```
+```{r}
+# Ajuste del modelo solo en Train (eliminando NAs de las variables usadas)
+
+modelo_final_B10 <- lm(nota ~ poly(horas_estudio, 2, raw = TRUE) + IQ +  I(ifelse(uso_redes > 3, 1, 0)) + horas_sueno+faltas+horas_sueno*IQ ,
+  data = datos_train_B10
+)
+
+summary(modelo_final_B10 )
+
+# Diagnóstico
+op <- par(mfrow = c(2, 2))
+on.exit(par(op), add = TRUE)
+plot(modelo_inicial_B10)
+
+# Predicciones y métricas en Train y Test
+pred_train <- predict(modelo_final_B10 , newdata = datos_train_B10)
+real_train <- datos_train_B10$nota
+res_train  <- real_train - pred_train
+
+pred_test <- predict(modelo_final_B10 , newdata = datos_test_B10)
+real_test <- datos_test_B10$nota
+res_test  <- real_test - pred_test
+
+rmse_train <- sqrt(mean(res_train^2))
+mae_train  <- mean(abs(res_train))
+
+rmse_test <- sqrt(mean(res_test^2))
+mae_test  <- mean(abs(res_test))
+r2_test   <- 1 - (sum(res_test^2) / sum((real_test - mean(real_test))^2))
+
+metricas <- data.frame(
+  Conjunto = c("Train", "Test"),
+  RMSE = c(rmse_train, rmse_test),
+  MAE  = c(mae_train, mae_test),
+  R2   = c(summary(modelo_final_B10 )$r.squared, r2_test)
+)
+print(metricas)
+
+# Diagnóstico gráfico en Test
+op <- par(mfrow = c(1, 2))
+on.exit(par(op), add = TRUE)
+
+plot(
+  pred_test, real_test,
+  xlab = "Predicciones (test)",
+  ylab = "Valores reales (test)",
+  main = "Real vs. Predicho (Test)"
+)
+abline(0, 1, col = "red", lwd = 2)
+
+plot(
+  pred_test, res_test,
+  xlab = "Predicciones (test)",
+  ylab = "Residuos (Real - Predicho)",
+  main = "Residuos vs. Predicho (Test)"
+)
+abline(h = 0, col = "red", lwd = 2)
 ```
 
